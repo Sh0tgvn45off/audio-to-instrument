@@ -8,7 +8,7 @@ from .articulation import detect_articulation_features
 from .midi import export_midi
 from .notes import (
     assign_velocities,
-    detect_energy_regions,
+    detect_onsets,
     track_to_notes,
 )
 from .pitch import detect_pitch
@@ -95,6 +95,7 @@ def main() -> None:
 
     notes = track_to_notes(
         pitch,
+        onset_times=detect_onsets(samples, audio.sample_rate),
         articulation_features=articulation,
         min_duration=args.min_duration,
         energy_release_frames=args.energy_release_frames,

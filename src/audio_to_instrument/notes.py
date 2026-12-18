@@ -134,9 +134,10 @@ def track_to_notes(
     ``articulation_features`` so energy is treated as evidence rather than a
     hard voiced/silent switch.
 
-    Onset detection is supporting evidence only. It is never a hard boundary
-    because singing onsets can be soft and spectral transients can occur
-    inside sustained notes.
+    Onset detection is supporting evidence only, because singing onsets can
+    be soft and spectral transients can occur inside sustained notes. An onset
+    splits a note only when articulation features show the level rising there,
+    which is how a note repeated at the same pitch is told from a held one.
     """
     if change_frames < 1:
         raise ValueError("change_frames must be at least 1")
@@ -168,10 +169,6 @@ def track_to_notes(
         dtype=np.float32,
     )
     smoothed = _median_smooth(raw_midi, window=5)
-
-    # Onsets remain available for future attack-time refinement. They are not
-    # boundaries by themselves because that caused severe over-segmentation.
-    _ = onset_times
 
     energy_times = (
         np.asarray(energy_times, dtype=np.float32)
@@ -411,6 +408,13 @@ def track_to_notes(
             min_neighbor_duration=transition_min_neighbor_duration,
             release_db=release_db,
         )
+        if onset_times is not None:
+            notes = _split_at_attacks(
+                notes,
+                onset_times,
+                articulation_features,
+                max(min_duration, transition_min_neighbor_duration),
+            )
 
     return notes
 
@@ -487,6 +491,42 @@ def _energy_is_active(
     index = int(np.searchsorted(energy_times, time, side="right") - 1)
     index = max(0, min(index, len(energy_voiced) - 1))
     return bool(energy_voiced[index])
+
+
+def _split_at_attacks(
+    notes: list[Note],
+    onset_times: np.ndarray,
+    features: ArticulationFeatures,
+    min_duration: float,
+    *,
+    min_rise_db: float = 6.0,
+) -> list[Note]:
+    """Split notes at inner onsets where the level dips and rises again.
+
+    Both parts must last min_duration, so the attack of the next note is not
+    mistaken for a repeat when it falls in the tail of the note before it.
+    """
+    result: list[Note] = []
+    for note in notes:
+        start = note.start
+        for onset in np.sort(np.asarray(onset_times, dtype=float)):
+            if onset - start < min_duration or note.end - onset < min_duration:
+                continue
+            near = features.rms_db[np.abs(features.times - onset) <= 0.05]
+            window = (features.times >= onset) & (features.times <= onset + 0.12)
+            after = features.rms_db[window]
+            if not len(near) or not len(after):
+                continue
+            if np.max(after) - np.min(near) < min_rise_db:
+                continue
+            result.append(Note(note.midi_note, start, float(onset), note.velocity))
+            # The onset marks the quiet point before the attack. The new note
+            # starts where the level has recovered to within 6 dB of its peak.
+            low = int(np.argmin(after))
+            risen = after[low:] >= np.max(after[low:]) - 6.0
+            start = float(features.times[window][low + int(np.argmax(risen))])
+        result.append(Note(note.midi_note, start, note.end, note.velocity))
+    return result
 
 
 def _median_smooth(values: np.ndarray, window: int = 5) -> np.ndarray:

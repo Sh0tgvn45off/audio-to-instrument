@@ -142,7 +142,7 @@ Energy threshold:
 audio-to-midi input.wav output.mid --energy-top-db 35
 ```
 
-The current segmentation decisions are persistent pitch changes and energy releases. Release confirmation uses consecutive inactive energy frames (`--energy-release-frames`) so brief envelope dips do not terminate sustained notes. Onset detection remains an isolated research utility and is not currently allowed to create MIDI note boundaries because that caused over-segmentation of sustained notes.
+The current segmentation decisions are persistent pitch changes, energy releases, and confirmed attacks. Release confirmation uses consecutive inactive energy frames (`--energy-release-frames`) so brief envelope dips do not terminate sustained notes. An onset alone does not create a MIDI note boundary, because that caused over-segmentation of sustained notes. It splits a note only when the RMS level rises by at least 6 dB at the same point.
 
 ## Manual MIDI validation
 

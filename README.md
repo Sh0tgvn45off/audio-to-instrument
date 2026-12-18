@@ -91,4 +91,4 @@ See `LICENSE`.
 
 **v0.1.4 | Articulation Classification & Note Boundary Scoring**
 
-This milestone adds articulation-aware segmentation for clean monophonic singing/humming. Continuous RMS energy, pYIN confidence, and spectral-flux onset evidence are combined so short energy dips do not automatically become note-offs. Onset evidence remains supporting evidence rather than a hard boundary.
+This milestone adds articulation-aware segmentation for clean monophonic singing/humming. Continuous RMS energy, pYIN confidence, and spectral-flux onset evidence are combined so short energy dips do not automatically become note-offs. Onset evidence remains supporting evidence rather than a hard boundary: an onset splits a note only when the RMS level rises with it, which separates repeated notes at the same pitch.

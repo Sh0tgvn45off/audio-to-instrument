@@ -161,6 +161,46 @@ def test_articulation_requires_real_release_evidence():
     assert notes[0].midi_note == notes[1].midi_note == 60
     assert notes[1].start > notes[0].end
 
+
+
+def test_onset_splits_repeated_note_only_when_level_rises():
+    track = _track([67.0] * 50, step=0.01)
+    onset_times = np.array([0.25], dtype=np.float32)
+
+    def segment(rms_db):
+        features = ArticulationFeatures(
+            times=track.times,
+            rms_db=np.asarray(rms_db, dtype=np.float32),
+            onset_strength=np.zeros(50, dtype=np.float32),
+        )
+        return track_to_notes(
+            track, onset_times=onset_times, articulation_features=features
+        )
+
+    held = segment([-10.0] * 50)
+    assert len(held) == 1
+
+    repeated = segment([-10.0] * 23 + [-20.0] * 4 + [-10.0] * 23)
+    assert [note.midi_note for note in repeated] == [67, 67]
+    assert repeated[0].end == pytest.approx(0.25)
+    assert repeated[1].start == pytest.approx(0.27)
+
+
+def test_attack_of_the_next_note_does_not_split_the_tail_before_it():
+    track = _track([60.0] * 45 + [62.0] * 45, step=0.01)
+    features = ArticulationFeatures(
+        times=track.times,
+        rms_db=np.array([-10.0] * 37 + [-20.0] * 4 + [-10.0] * 49, dtype=np.float32),
+        onset_strength=np.zeros(90, dtype=np.float32),
+    )
+    notes = track_to_notes(
+        track,
+        onset_times=np.array([0.39], dtype=np.float32),
+        articulation_features=features,
+    )
+    assert [note.midi_note for note in notes] == [60, 62]
+
+
 def test_short_monotonic_pitch_transition_is_not_a_note():
     track = _track(
         [57.0, 57.0, 57.0, 57.0, 56.0, 55.0, 55.0, 55.0, 55.0],
