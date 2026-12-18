@@ -302,7 +302,16 @@ def track_to_notes(
                 inactive_energy_frames += 1
                 if first_inactive_energy_time is None:
                     first_inactive_energy_time = time
-                if inactive_energy_frames < energy_release_frames:
+                # A silence longer than max_gap is a release however few
+                # frames it spans, as it is for unvoiced frames above.
+                long_gap = (
+                    last_voiced_time is not None
+                    and time - last_voiced_time > max_gap
+                )
+                if (
+                    inactive_energy_frames < energy_release_frames
+                    and not long_gap
+                ):
                     continue
 
                 if active_start is not None:
