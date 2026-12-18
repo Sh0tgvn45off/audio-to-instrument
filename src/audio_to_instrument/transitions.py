@@ -101,6 +101,18 @@ def consolidate_pitch_transitions(
             index += 1
             continue
 
+        if previous_pitch == following_pitch:
+            # The pitch returned to where it was, so this is one held note.
+            result[index - 1] = Note(
+                midi_note=previous.midi_note,
+                start=previous.start,
+                end=following.end,
+                velocity=previous.velocity,
+            )
+            del result[index:end_index + 2]
+            index = max(1, index - 1)
+            continue
+
         result[index - 1] = Note(
             midi_note=previous.midi_note,
             start=previous.start,
