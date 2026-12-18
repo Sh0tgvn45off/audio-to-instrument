@@ -1,6 +1,8 @@
+import mido
 import numpy as np
 import pytest
 
+from audio_to_instrument.midi import export_midi
 from audio_to_instrument.notes import Note, assign_velocities, hz_to_midi, track_to_notes
 from audio_to_instrument.pitch import PitchTrack
 
@@ -54,3 +56,15 @@ def test_velocity_is_relative_to_note_amplitude():
     ]
     result = assign_velocities(notes, samples, 20000)
     assert result[1].velocity > result[0].velocity
+
+
+def test_midi_export_keeps_velocity_and_ends_notes_before_repeats(tmp_path):
+    path = tmp_path / "repeat.mid"
+    export_midi([Note(67, 0.0, 0.5, 60), Note(67, 0.5, 1.0, 110)], str(path))
+    messages = [m for m in mido.MidiFile(path).tracks[0] if m.type in ("note_on", "note_off")]
+    assert [(m.type, m.velocity) for m in messages] == [
+        ("note_on", 60),
+        ("note_off", 0),
+        ("note_on", 110),
+        ("note_off", 0),
+    ]
