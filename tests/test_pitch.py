@@ -1,12 +1,13 @@
+import mido
 import numpy as np
 import pytest
-import mido
 
 from audio_to_instrument.articulation import ArticulationFeatures
 from audio_to_instrument.midi import export_midi
 from audio_to_instrument.notes import (
     Note,
     assign_velocities,
+    detect_onsets,
     hz_to_midi,
     track_to_notes,
 )
@@ -268,3 +269,32 @@ def test_preprocess_preserves_timeline_by_default():
     assert len(result) == len(samples)
     assert np.argmax(result) == np.argmax(samples)
     assert result[200] == pytest.approx(1.0)
+
+
+def test_midi_export_keeps_velocity_and_ends_notes_before_repeats(tmp_path):
+    path = tmp_path / "repeat.mid"
+    export_midi([Note(67, 0.0, 0.5, 60), Note(67, 0.5, 1.0, 110)], str(path))
+    messages = [m for m in mido.MidiFile(path).tracks[0] if m.type in ("note_on", "note_off")]
+    assert [(m.type, m.velocity) for m in messages] == [
+        ("note_on", 60),
+        ("note_off", 0),
+        ("note_on", 110),
+        ("note_off", 0),
+    ]
+
+
+def _tone(seconds: float, sample_rate: int = 22050) -> np.ndarray:
+    time = np.arange(int(seconds * sample_rate)) / sample_rate
+    phase = 2 * np.pi * 220.0 * time + 2.0 * np.sin(2 * np.pi * 5.5 * time)
+    envelope = np.minimum(1, time / 0.02) * np.minimum(1, (seconds - time) / 0.05)
+    return sum(np.sin(k * phase) / k for k in range(1, 6)) * envelope
+
+
+def test_held_note_with_vibrato_has_no_inner_onsets():
+    onsets = detect_onsets(_tone(2.0), 22050)
+    assert not np.any((onsets > 0.1) & (onsets < 1.9))
+
+
+def test_repeated_tone_has_an_onset_at_the_second_attack():
+    onsets = detect_onsets(np.concatenate([_tone(0.5), _tone(0.5)]), 22050)
+    assert np.any(np.abs(onsets - 0.5) < 0.05)

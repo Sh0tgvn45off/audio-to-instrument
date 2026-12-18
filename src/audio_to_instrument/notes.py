@@ -34,8 +34,13 @@ def detect_onsets(
     *,
     hop_length: int = 256,
     backtrack: bool = True,
+    min_rise_db: float = 6.0,
 ) -> np.ndarray:
-    """Detect likely note attacks in a monophonic recording."""
+    """Detect likely note attacks in a monophonic recording.
+
+    Onset detection also fires on steady tones and vibrato, so an onset only
+    counts when the level rises by at least min_rise_db around it.
+    """
     if len(samples) == 0:
         return np.array([], dtype=np.float32)
 
@@ -45,6 +50,17 @@ def detect_onsets(
         hop_length=hop_length,
         backtrack=backtrack,
         units="frames",
+    )
+    rms = librosa.feature.rms(y=samples, frame_length=512, hop_length=hop_length)[0]
+    min_rise = 10.0 ** (min_rise_db / 20.0)
+    onset_frames = np.array(
+        [
+            frame
+            for frame in onset_frames
+            if np.max(rms[frame : frame + 9])
+            >= min_rise * np.min(rms[max(0, frame - 4) : frame + 1])
+        ],
+        dtype=int,
     )
     return librosa.frames_to_time(
         onset_frames, sr=sample_rate, hop_length=hop_length
