@@ -25,12 +25,12 @@ def test_zero_frequency_is_unvoiced():
     assert hz_to_midi(0.0) == 0.0
 
 
-def _track(midis: list[float]) -> PitchTrack:
+def _track(midis: list[float], step: float = 0.05) -> PitchTrack:
     frequencies = np.array(
         [440.0 * (2.0 ** ((m - 69.0) / 12.0)) for m in midis],
         dtype=np.float32,
     )
-    times = np.arange(len(midis), dtype=np.float32) * 0.05
+    times = np.arange(len(midis), dtype=np.float32) * step
     voiced = np.ones(len(midis), dtype=bool)
     confidence = np.ones(len(midis), dtype=np.float32)
     return PitchTrack(times, frequencies, voiced, confidence)
@@ -74,6 +74,15 @@ def test_midi_export_keeps_velocity_and_ends_notes_before_repeats(tmp_path):
         ("note_on", 110),
         ("note_off", 0),
     ]
+
+
+def test_onset_separates_repeated_notes_at_the_same_pitch():
+    track = _track([67.0] * 50, step=0.01)
+    assert len(track_to_notes(track)) == 1
+
+    notes = track_to_notes(track, onset_times=np.array([0.25], dtype=np.float32))
+    assert [n.midi_note for n in notes] == [67, 67]
+    assert notes[0].end <= notes[1].start
 
 
 def _tone(seconds: float, sample_rate: int = 22050) -> np.ndarray:

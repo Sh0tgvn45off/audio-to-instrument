@@ -182,7 +182,7 @@ def track_to_notes(
             active_midis, min_duration
         )
 
-    return _merge_adjacent_same_pitch(notes)
+    return _merge_adjacent_same_pitch(notes, onset_times)
 
 
 def assign_velocities(
@@ -257,14 +257,24 @@ def _finish_note(
     notes.append(Note(midi_note=midi_note, start=start, end=end))
 
 
-def _merge_adjacent_same_pitch(notes: list[Note]) -> list[Note]:
+def _merge_adjacent_same_pitch(
+    notes: list[Note], onset_times: np.ndarray
+) -> list[Note]:
+    """Join same-pitch fragments, unless a detected onset starts a new note."""
     if not notes:
         return []
 
     merged = [notes[0]]
     for note in notes[1:]:
         previous = merged[-1]
-        if note.midi_note == previous.midi_note and note.start <= previous.end + 0.02:
+        attacked = np.any(
+            (onset_times >= previous.end) & (onset_times <= note.start)
+        )
+        if (
+            note.midi_note == previous.midi_note
+            and note.start <= previous.end + 0.02
+            and not attacked
+        ):
             merged[-1] = Note(
                 midi_note=previous.midi_note,
                 start=previous.start,
