@@ -64,9 +64,9 @@ def test_onset_does_not_split_sustained_same_pitch_note():
 
 
 def test_same_pitch_notes_can_remain_separate_with_energy_gap():
-    track = _track([60.0, 60.0, 60.0, 60.0, 60.0, 60.0])
-    energy_times = np.arange(6, dtype=np.float32) * 0.05
-    energy_voiced = np.array([True, True, False, False, True, True])
+    track = _track([60.0, 60.0, 60.0, 60.0, 60.0, 60.0, 60.0])
+    energy_times = np.arange(7, dtype=np.float32) * 0.05
+    energy_voiced = np.array([True, True, False, False, False, True, True])
     notes = track_to_notes(
         track,
         energy_times=energy_times,
