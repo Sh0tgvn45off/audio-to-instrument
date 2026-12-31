@@ -19,3 +19,6 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+<!-- 
+I listened to the midi, they keys are almost 100% correct but also the misleading things is the detection wether short note/staccato or sustained. as this was mostly a humm that was not staccato in the least this need needs to be fixed. because i checked with different instrumenets there were gaps compared to the original hum. lets do some research here to make this not just detect one key as a stacaato - need smarter staccato vs sustained note detection -->
